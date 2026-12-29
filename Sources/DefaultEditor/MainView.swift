@@ -21,8 +21,7 @@ struct MainView: View {
                     if model.unavailableMatches > 0 {
                         HStack {
                             Button("Also found \(model.unavailableMatches) unavailable · Show reasons") {
-                                model.scope = .unavailable
-                                model.category = nil
+                                model.selectScope(.unavailable, keepingSearch: true)
                             }.buttonStyle(.link)
                             Spacer()
                         }.padding(.horizontal, 22).padding(.bottom, 12)
@@ -123,25 +122,29 @@ struct MainView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 12) {
+        let count = model.visibleSelection.count
+        let plan = model.plan
+        return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(model.selected.count) of \(model.inventory.available.count) selected")
-                    .font(.headline).monospacedDigit()
-                let outside = model.filtered ? model.selected.subtracting(model.visible.map(\.id)).count : 0
-                if outside > 0 {
-                    HStack(spacing: 6) {
-                        Text("\(outside) outside this view").foregroundStyle(.secondary)
-                        if model.scope != .unavailable {
-                            Button("Clear others") { model.clearOutsideView() }
-                                .buttonStyle(.link).help("Deselect types outside the current view")
-                        }
-                    }.font(.caption)
-                } else if let plan = model.plan {
-                    Text("\(plan.changes.count) to change · \(plan.alreadySet) already set")
-                        .font(.caption).foregroundStyle(.secondary)
+                if model.filtered {
+                    Text(count == 1 ? "1 item selected" : "\(count) items selected")
+                        .font(.headline).monospacedDigit()
                 } else {
-                    Text("Review changes before applying").font(.caption).foregroundStyle(.secondary)
+                    Text("\(count) of \(model.inventory.available.count) selected")
+                        .font(.headline).monospacedDigit()
                 }
+                Group {
+                    if model.scope == .unavailable {
+                        Text("These types can’t be changed")
+                    } else if count == 0 {
+                        Text("Select file types to change")
+                    } else if let plan {
+                        Text("\(plan.changes.count) to change · \(plan.alreadySet) already set")
+                    } else {
+                        Text("Review changes before applying")
+                    }
+                }
+                .font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
             Text("Open with").foregroundStyle(.secondary)
@@ -162,11 +165,11 @@ struct MainView: View {
             }
             .frame(width: 192).controlSize(.large)
             Button("OK") {
-                if let plan = model.plan, !plan.changes.isEmpty { model.panel = .review(plan) }
+                if let plan, !plan.changes.isEmpty { model.panel = .review(plan) }
             }
             .buttonStyle(.borderedProminent).controlSize(.large)
             .keyboardShortcut(.defaultAction)
-            .disabled(model.plan?.changes.isEmpty ?? true)
+            .disabled(plan?.changes.isEmpty ?? true)
             .frame(minWidth: 58)
         }
         .padding(.horizontal, 22).frame(height: 72)

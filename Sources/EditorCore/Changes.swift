@@ -1,7 +1,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// An immutable review. Filtering the UI never silently changes the set being confirmed.
+/// Freeze the checked types in the current view when the user opens the review.
 public struct ChangePlan: Identifiable, Sendable {
     public let id = UUID()
     public let target: Application

@@ -25,28 +25,29 @@ final class FakeHandler: DefaultHandler {
                 makeRow("ts", .movie)]
     var inventory: Inventory { Inventory(rows: rows, editors: [editor]) }
 
-    @Test func individualAndGroupOverrides() {
+    @Test func switchingTabsAlwaysStartsWithNoCheckedTypes() {
         let model = EditorModel()
         model.inventory = inventory
+        model.target = editor
         model.reset(model.visible)
         #expect(model.selected == [UTType.json.identifier, UTType.javaScript.identifier])
-        model.selectScope(.keep)
-        #expect(model.visible.count == 2)
-        model.set(model.visible, selected: true)
-        #expect(model.selected == inventory.all)
-        model.selectScope(.app(xcode.id))
-        model.set(model.visible, selected: false)
-        #expect(!model.selected.contains(UTType.swiftSource.identifier))
-        #expect(model.selected.contains(UTType.html.identifier))
-        model.selectScope(.unavailable)
-        model.set(model.visible, selected: true)
-        #expect(model.selected.count == 3)
-        model.selectScope(.all)
+        for scope in [Scope.keep, .app(xcode.id), .app(chrome.id), .app("none"), .unavailable, .all] {
+            model.selectScope(scope)
+            #expect(model.selected.isEmpty)
+            #expect(model.plan?.changes.isEmpty == true)
+            #expect(model.target == editor)
+            model.set(model.visible, selected: true)
+            if scope == .unavailable {
+                #expect(model.selected.isEmpty)
+            } else {
+                #expect(model.selected == Set(model.visible.map(\.id)))
+            }
+        }
         model.reset(model.visible)
         #expect(model.selected == inventory.recommended)
     }
 
-    @Test func filterDoesNotSilentlyLimitTheReview() throws {
+    @Test func searchLimitsReviewAndDoesNotModifyFrozenPlan() throws {
         let model = EditorModel()
         model.inventory = inventory
         model.selected = inventory.all
@@ -54,12 +55,50 @@ final class FakeHandler: DefaultHandler {
         model.query = "Swift"
         #expect(model.visible.map(\.title) == ["swift"])
         let review = try #require(model.plan)
-        #expect(review.changes.count == 3)
-        #expect(review.alreadySet == 1)
-        #expect(review.overrides == 2)
+        #expect(review.changes.map(\.id) == [UTType.swiftSource.identifier])
+        #expect(review.alreadySet == 0)
+        #expect(review.overrides == 1)
         model.set(model.visible, selected: false)
-        #expect(review.changes.count == 3)
+        #expect(review.changes.count == 1)
+        #expect(model.plan?.changes.isEmpty == true)
+        model.query = "no matches"
+        #expect(model.plan?.changes.isEmpty == true)
+        model.query = ""
         #expect(model.plan?.changes.count == 2)
+    }
+
+    @Test func xcodeWebSelectionOnlyAppliesToTheFourCheckedTypes() async throws {
+        let web = [makeRow("js", .javaScript, xcode, .web), makeRow("html", .html, xcode, .web),
+                   makeRow("css", try #require(UTType(filenameExtension: "css")), xcode, .web),
+                   makeRow("tsx", try #require(UTType(filenameExtension: "tsx")), xcode, .web)]
+        let other = [makeRow("swift", .swiftSource, xcode), makeRow("json", .json, editor)]
+        let model = EditorModel()
+        model.inventory = Inventory(rows: web + other, editors: [editor, xcode])
+        model.selected = model.inventory.all
+        model.selectScope(.app(xcode.id))
+        #expect(model.selected.isEmpty)
+        model.set(model.visible, selected: true)
+        model.category = .web
+        model.target = xcode
+        #expect(model.visibleSelection.count == 4)
+        #expect(model.plan?.alreadySet == 4)
+        #expect(model.plan?.changes.isEmpty == true)
+
+        model.target = editor
+        let review = try #require(model.plan)
+        #expect(review.changes.map(\.id) == web.map(\.id))
+        #expect(review.alreadySet == 0)
+        let mock = FakeHandler()
+        for row in web + other {
+            let type = try #require(row.contentType)
+            mock.defaults[type] = row.current
+        }
+        let report = await review.apply(using: mock) { _, _ in }
+        #expect(mock.requests == web.compactMap(\.contentType))
+        #expect(report.verified == 4)
+        model.set(model.visible, selected: false)
+        #expect(model.visibleSelection.isEmpty)
+        #expect(model.plan?.changes.isEmpty == true)
     }
 
     @Test func recommendedChangesSkipExistingAndBlockedTypes() async {
@@ -125,13 +164,33 @@ final class FakeHandler: DefaultHandler {
         #expect(mock.requests.isEmpty)
     }
 
-    @Test func canLimitChangesToOneApp() {
+    @Test func returningToAllAfterTabSwitchStaysEmptyOnRefresh() async {
+        let model = EditorModel()
+        await model.reload()
+        model.selectScope(.keep)
+        model.selectScope(.all)
+        await model.reload()
+        #expect(model.failure == nil)
+        #expect(model.selected.isEmpty)
+        model.reset(model.visible)
+        #expect(model.selected == model.inventory.recommended)
+    }
+
+    @Test func unavailableLinkKeepsSearchButResetsSelection() {
         let model = EditorModel()
         model.inventory = inventory
         model.selected = inventory.all
-        model.selectScope(.app(chrome.id))
-        model.clearOutsideView()
-        #expect(model.selected == [UTType.html.identifier])
+        model.target = editor
+        model.query = ".ts"
+        model.category = .web
+        model.selectScope(.unavailable, keepingSearch: true)
+        #expect(model.query == ".ts")
+        #expect(model.category == nil)
+        #expect(model.selected.isEmpty)
+        #expect(model.plan?.changes.isEmpty == true)
+        model.selectScope(.all)
+        #expect(model.query.isEmpty)
+        #expect(model.selected.isEmpty)
     }
 
     @Test func confirmedPlanReachesReportUsingSimulatedWrites() async throws {

@@ -22,7 +22,9 @@ Chosen by Codex for [R6](requirements.md#r6) and [R7](requirements.md#r7). Count
 
 ## D5
 
-Chosen by Codex for [R4](requirements.md#r4). Selections persist across filters so users can build a list across several groups. Show a global total and a shortcut to remove hidden selections. Freeze the review, omit existing matches, make changes sequentially and check each result. Applying only the visible rows could discard earlier choices, and parallel requests could overlap system prompts.
+Chosen by Codex for [R4](requirements.md#r4) and [R8](requirements.md#r8). Preserve the target editor when navigating. Within a tab, keep checkbox state while searching or changing categories. Derive the count and review from the intersection of checked and matching rows so hidden types cannot trigger changes. A global review could include hundreds of unintended requests. Only launch and an explicit Recommended action populate the suggested selection. A refresh must not silently add checks.
+
+Freeze the review, omit existing matches, make changes sequentially and check each result. Parallel requests could overlap system prompts.
 
 ## D6
 

@@ -10,16 +10,18 @@ description: How to repeat the read-only tests and what remains unverified about
 
 Run `swift test`, then `./Scripts/build.sh`. The [catalog tests](../Tests/DefaultEditorTests/CatalogTests.swift) include a real read-only scan. The [change tests](../Tests/DefaultEditorTests/ChangeTests.swift) supply a fake handler even when exercising the confirmation path. The fake supports rejected requests, an apparent success with no effect, intervening changes and cancellation.
 
-On macOS 27.2.1 with Xcode 27.0 and Swift 6.4, 18 tests passed. The scan found 330 selectable types, 54 unavailable names and 12 keep suggestions. These values depend on installed applications. The release bundle was built for the host Mac with a minimum deployment target of macOS 14.
+On macOS 27.2.1 with Swift 6.4, 20 tests passed for 0.1.1. The native release bundle targets macOS 14. The tests exercise navigation from All File Types through application groups, Suggested to Keep, unassigned types, Unavailable and back. They check that refresh leaves a cleared selection empty, that search narrows the review, and that a simulated write touches only the checked types matching the category and tab.
 
 ## Interface checks
 
-In the running debug build, toggled an individual row, opened the recommendations, overrode a suggestion, chose a discovered editor, opened the review and cancelled. Verified that the review excluded current matches and that the main view returned. Also rendered the interface in light and dark appearances with example defaults. The README uses a sample set, independent of the actual machine’s application groupings.
+The regression for [R8](../requirements.md#r8) reproduced a stale selection across tabs before the fix. The group header counted matching rows, while the footer and proposed writes used all checked identifiers. Check both the displayed count and the [review input](../Sources/DefaultEditor/DefaultEditor.swift) when changing filters.
 
-In the installed release, checked the Xcode filter, applied Select Shown and Clear others to the selection, and observed only that group remained selected. Select All included all 330 supported types. Recommended restored 318. Searching for `.ts` exposed both partial matches and the reason for the unavailable exact extension. Returned to the initial selection with no target chosen. The installed bundle passed `codesign --verify --deep --strict`.
+Rendered the SwiftUI view with sample Xcode associations for JavaScript, HTML, CSS and TypeScript. After selecting the Xcode group, filtering to Web and checking those four types, both counts were four. With Xcode as the destination the footer showed zero changes and four existing matches. With another target the automated test verified four simulated writes and excluded hidden types. The preview uses sample associations because the system defaults can change between runs.
+
+The installed 0.1.1 bundle matched the release build and passed `codesign --verify --deep --strict`. The prior running session was left open, so the 0.1.1 visual check used a separate rendering of the app view. The README uses illustrative data.
 
 ## Limits and live test procedure
 
-No real default was changed. System consent, persistence across login, handling of dynamic identifiers and Finder double-click behavior still require a live test. Earlier macOS versions and Intel Macs have not been exercised.
+The test suite and visual checks did not change real defaults. System consent, persistence across login, handling of dynamic identifiers and Finder double-click behavior still require a live test. Earlier macOS versions and Intel Macs have not been exercised.
 
 For a live test, use a disposable macOS account and two installed editors. Record the current defaults for a standard text format and one extension-specific dynamic type. Clear the selection, choose just those two rows, and cancel the review once. Confirm that both original handlers remain. Repeat and apply, record any prompts and compare the report with Finder’s Get Info and double-click behavior on benign sample files. Check a shared alias, an unchecked format and the same defaults after signing in again. Dispose of the test account or restore its original preferences.

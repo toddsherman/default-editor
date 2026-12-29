@@ -30,4 +30,8 @@ Provide a clear overview of which applications currently open which file types. 
 
 ## R7
 
-Start with recommended changes checked. Leave likely intentional defaults unchecked, such as HTML in Chrome and Xcode-related files in Xcode. Let users override the recommendations individually and with Select All.
+On launch, start with recommended changes checked. Leave likely intentional defaults unchecked, such as HTML in Chrome and Xcode-related files in Xcode. Let users override the recommendations individually and with Select All.
+
+## R8
+
+Reset the file selection whenever the user switches sidebar tabs. The footer should count the checked types in the current view so it agrees with the group count when only one group is shown. With four checked Web types under Xcode, show “4 items selected.”

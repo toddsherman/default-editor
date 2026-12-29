@@ -22,8 +22,8 @@ The script builds and signs a local app for your Mac. You can drag **Default Edi
 ## Review your defaults
 
 1. **Look at the sidebar.** Each app shows how many file types it opens. Click an app to see the group, or search by extension, filename, language, or app name. Use ⌘R to refresh.
-2. **Choose what should change.** Likely intentional defaults start unchecked. Open **Suggested to Keep** to see why and override any suggestion. **Select All** includes every supported type. **Recommended** restores the suggested selection.
-3. **Check the total.** Filtering leaves earlier selections in place. **Clear others** deselects everything outside the current view. To start from scratch, click **Clear** in the unfiltered **All File Types** view.
+2. **Choose what should change.** When you launch the app, likely intentional defaults start unchecked. Open **Suggested to Keep** to see why and override any suggestion. **Select All** includes every supported type. **Recommended** restores the suggested selection.
+3. **Check the total.** Switching sidebar tabs clears the checkboxes and keeps your chosen editor. Click **Recommended** to restore suggestions. Within a tab, the footer and review only include checked types matching the current search and category. Clearing a filter brings previously checked rows back into the selection.
 4. **Pick an editor** from **Open with** or choose **Other Application…**. Click **OK** to see the proposed changes, grouped by current app. Click **Cancel** to go back without changing anything.
 5. **Click Change Defaults** to apply the reviewed list to your macOS account. macOS may ask for additional confirmation. The app checks each result and lists any it cannot verify. **Stop** leaves completed changes in place.
 

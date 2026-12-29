@@ -53,7 +53,7 @@ final class EditorModel {
     var inventory = Inventory(rows: [], editors: [])
     var selected = Set<String>()
     var target: Application?
-    var scope = Scope.all
+    private(set) var scope = Scope.all
     var query = ""
     var category: FileCategory?
     var loading = false
@@ -65,8 +65,14 @@ final class EditorModel {
     var changeTask: Task<Void, Never>?
     var busy: Bool { loading || panel != nil || changeTask != nil }
 
+    // Within one tab, search and category filters can temporarily hide checked rows.
+    // Use the same visible subset for the footer, review and ensuing writes.
+    var visibleSelection: Set<String> {
+        selected.intersection(visible.lazy.map(\.id))
+    }
+
     var plan: ChangePlan? {
-        target.map { ChangePlan(inventory: inventory, selected: selected, target: $0) }
+        target.map { ChangePlan(inventory: inventory, selected: visibleSelection, target: $0) }
     }
 
     var heading: String {
@@ -99,19 +105,18 @@ final class EditorModel {
 
     var filtered: Bool { scope != .all || !query.isEmpty || category != nil }
 
-    func selectScope(_ next: Scope) {
-        scope = next
-        query = ""
+    func selectScope(_ next: Scope, keepingSearch: Bool = false) {
+        if scope != next {
+            selected.removeAll()
+            scope = next
+        }
+        if !keepingSearch { query = "" }
         category = nil
     }
 
     func set(_ rows: [FileType], selected value: Bool) {
         let ids = rows.filter { $0.unavailable == nil }.map(\.id)
         if value { selected.formUnion(ids) } else { selected.subtract(ids) }
-    }
-
-    func clearOutsideView() {
-        selected.formIntersection(visible.map(\.id))
     }
 
     func reset(_ rows: [FileType]) {
@@ -126,17 +131,17 @@ final class EditorModel {
         defer { loading = false }
         do {
             let fresh = try await Task.detached(priority: .userInitiated) { try Inventory.scan() }.value
-            let added = fresh.all.subtracting(inventory.all)
-            selected = selected.intersection(fresh.all).union(added.intersection(fresh.recommended))
-            // Re-evaluate an untouched choice when the current handler changes.
-            let previous = Dictionary(uniqueKeysWithValues: inventory.available.map { ($0.id, $0) })
-            for row in fresh.available {
-                guard let old = previous[row.id], old.current?.id != row.current?.id,
-                      selected.contains(row.id) == inventory.recommended.contains(row.id) else { continue }
-                if fresh.recommended.contains(row.id) { selected.insert(row.id) } else { selected.remove(row.id) }
+            if inventory.available.isEmpty && scope == .all {
+                selected = fresh.recommended
+            } else {
+                // A refresh must never undo a tab reset or select new types silently.
+                selected.formIntersection(fresh.all)
+                selected.subtract(inventory.recommended.subtracting(fresh.recommended))
             }
             inventory = fresh
-            if case .app(let id) = scope, !fresh.groups.contains(where: { $0.id == id }) { scope = .all }
+            if case .app(let id) = scope, !fresh.groups.contains(where: { $0.id == id }) {
+                selectScope(.all)
+            }
         } catch {
             failure = "Could not read file types. \(error.localizedDescription)"
         }
