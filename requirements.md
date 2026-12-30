@@ -35,3 +35,7 @@ On launch, start with recommended changes checked. Leave likely intentional defa
 ## R8
 
 Reset the file selection whenever the user switches sidebar tabs. The footer should count the checked types in the current view so it agrees with the group count when only one group is shown. With four checked Web types under Xcode, show “4 items selected.”
+
+## R9
+
+Explain on GitHub why Todd built Default Editor. Markdown files kept opening in unwanted apps despite choosing “Always Open With,” and new file types came with more unwanted defaults. Most of the time he wanted Zed.

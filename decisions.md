@@ -29,3 +29,7 @@ Freeze the review, omit existing matches, make changes sequentially and check ea
 ## D6
 
 Chosen by Codex for [R1](requirements.md#r1) and [R5](requirements.md#r5). Target macOS 14 for SwiftUI Observation, use a dependency-free Swift package and build the application bundle locally with an ad hoc signature. This keeps builds independent of a developer account. Supporting older versions would require different state management. No prebuilt notarized release is part of the source distribution.
+
+## D7
+
+Chosen by Codex for [R9](requirements.md#r9). Keep the [README](README.md) opening personal and link to the [full story](https://todd.sh/defaultapp) so readers can get to the build steps quickly. Avoid diagnosing a macOS bug from the anecdote. [File-specific overrides](knowledge/file-types.md#read-only-findings-on-macos-2721) can also affect which app opens a file.

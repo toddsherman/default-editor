@@ -1,6 +1,12 @@
 # Default Editor
 
-See which Mac apps open your code and text files. Pick one editor for the types you want to change, while keeping HTML in your browser, Swift in Xcode, or CSV in your spreadsheet app.
+I got tired of double-clicking a Markdown file and watching the wrong app open. I’d picked Zed and checked **Always Open With**, but the next `.md` file would open in some other app. It felt like macOS was ignoring me.
+
+Then I’d run across a file type I’d never opened before and have to do it all over again. Most of the time I just wanted Zed.
+
+I built **Default Editor** so I could see which Mac apps would open my code and text files before I double-clicked them. You can pick your favorite editor for several file types at once and leave the rest alone.
+
+[Read the story on todd.sh](https://todd.sh/defaultapp) · [Build and open](#build-and-open)
 
 ![Default Editor showing text files in TextEdit, web files in Chrome and Swift in Xcode](Resources/Overview.png)
 

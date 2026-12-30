@@ -15,3 +15,4 @@ description: A native utility for assigning one application to many code and tex
 - [System approval prompts and ways to reduce them](knowledge/file-types.md#approval-prompts)
 - [Build and verification](knowledge/testing.md)
 - [Setup and user guide](README.md)
+- [Why I built Default Editor](https://todd.sh/defaultapp)
